@@ -53,6 +53,65 @@ int get_children(int me, int root, int k, int P, int *children) {
     return count;
 }
 
+// ---------- print the k-ary tree structure ----------
+// only root prints this so we see the tree layout in the output
+// shows each level of the tree with parent -> children connections
+void print_tree(int root, int k, int P) {
+    int i, level;
+    int children[64];
+    int num_children;
+
+    printf("\n============================================\n");
+    printf("  %d-ary Tree Structure (P=%d, root=%d)\n", k, P, root);
+    printf("============================================\n");
+
+    // print each node and its children
+    // go level by level using BFS style
+    int *queue = (int *)malloc(P * sizeof(int));
+    int front = 0, back = 0;
+    int *visited = (int *)calloc(P, sizeof(int));
+
+    queue[back++] = root;
+    visited[root] = 1;
+    int current_level_end = back;  // tracks where current level ends
+    level = 0;
+
+    printf("\n  Level 0 (Root)\n");
+    printf("  [%d]\n", root);
+
+    while (front < back) {
+        // check if we moved to next level
+        if (front == current_level_end) {
+            level++;
+            current_level_end = back;
+            if (front < back) {
+                printf("\n  Level %d\n", level);
+            }
+        }
+
+        int node = queue[front++];
+        num_children = get_children(node, root, k, P, children);
+
+        if (num_children > 0) {
+            printf("  [%d] -> ", node);
+            for (i = 0; i < num_children; i++) {
+                printf("[%d] ", children[i]);
+                if (!visited[children[i]]) {
+                    queue[back++] = children[i];
+                    visited[children[i]] = 1;
+                }
+            }
+            printf("\n");
+        }
+    }
+
+    printf("\n  Total nodes: %d, Fan-out: %d, Depth: %d\n", P, k, level);
+    printf("============================================\n\n");
+
+    free(queue);
+    free(visited);
+}
+
 // ---------- tree-based broadcast ----------
 // root sends B array down the tree level by level
 // each node receives from parent, then forwards to its children
@@ -162,6 +221,11 @@ int main(int argc, char *argv[]) {
     if (argc > 1) {
         k = atoi(argv[1]);
         if (k < 2) k = 2;  // at least binary
+    }
+
+    // print tree structure from root process only
+    if (rank == root) {
+        print_tree(root, k, P);
     }
 
     // each process creates a local array filled with random values
